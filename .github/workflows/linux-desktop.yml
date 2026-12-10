@@ -1,5 +1,5 @@
 
-name: Linux Desktop Test
+name: Linux Desktop
 
 on:
   workflow_dispatch:
@@ -8,22 +8,89 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  desktop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
-      - name: Connect to Tailscale
+      - name: Connect Tailscale
         uses: tailscale/github-action@v4
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
 
-      - name: Check Linux and Tailscale
+      - name: Install XFCE Desktop
         run: |
-          echo "Ubuntu is running!"
-          uname -a
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            xfce4 xfce4-goodies dbus-x11 \
+            xserver-xorg-video-dummy \
+            wget curl gnupg ca-certificates
+
+      - name: Create Desktop User
+        env:
+          DESKTOP_PASSWORD: ${{ secrets.DESKTOP_PASSWORD }}
+        run: |
+          sudo useradd -m -s /bin/bash desktop
+          echo "desktop:$DESKTOP_PASSWORD" | sudo chpasswd
+          sudo usermod -aG sudo desktop
+
+      - name: Install Google Chrome
+        run: |
+          wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y ./google-chrome-stable_current_amd64.deb
+
+      - name: Install Tor Browser
+        run: |
+          sudo add-apt-repository -y universe
+          sudo apt-get update
+          sudo apt-get install -y torbrowser-launcher
+
+      - name: Install NoMachine
+        run: |
+          wget -q https://download.nomachine.com/download/8.16/Linux/nomachine_8.16.1_1_amd64.deb -O /tmp/nomachine.deb
+          sudo apt-get install -y /tmp/nomachine.deb
+          sudo /usr/NX/bin/nxserver --startup
+
+      - name: Configure Virtual Display
+        run: |
+          sudo mkdir -p /etc/X11/xorg.conf.d
+          sudo tee /etc/X11/xorg.conf.d/20-dummy.conf <<'EOF'
+          Section "Device"
+              Identifier "DummyDevice"
+              Driver "dummy"
+          EndSection
+          Section "Monitor"
+              Identifier "DummyMonitor"
+              HorizSync 30-70
+              VertRefresh 50-75
+              Modeline "1280x800" 83.50 1280 1352 1480 1680 800 803 809 831
+          EndSection
+          Section "Screen"
+              Identifier "DummyScreen"
+              Device "DummyDevice"
+              Monitor "DummyMonitor"
+              DefaultDepth 24
+              SubSection "Display"
+                  Depth 24
+                  Modes "1280x800"
+              EndSubSection
+          EndSection
+          EOF
+
+      - name: Configure Desktop Session
+        run: |
+          sudo tee /home/desktop/.xsession <<'EOF'
+          startxfce4
+          EOF
+          sudo chown desktop:desktop /home/desktop/.xsession
+          sudo chmod +x /home/desktop/.xsession
+
+      - name: Check NoMachine
+        run: |
+          sudo /usr/NX/bin/nxserver --status
           echo "Tailscale IP:"
           tailscale ip -4
 
-      - name: Keep runner alive
-        run: sleep 600
+      - name: Keep Desktop Running
+        run: |
+          sleep 1800
