@@ -17,11 +17,11 @@ jobs:
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
 
-      - name: Install XFCE and xrdp
+      - name: Install LXDE and xrdp
         run: |
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            xfce4 xfce4-goodies dbus-x11 \
+            lxde-core lxterminal dbus-x11 \
             xrdp xorgxrdp \
             wget curl gnupg ca-certificates
 
@@ -44,23 +44,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y torbrowser-launcher
 
-      - name: Configure XFCE and xrdp
+      - name: Configure LXDE and xrdp
         run: |
           sudo adduser xrdp ssl-cert
-
-          # حذف فایل .xsession برای جلوگیری از تداخل با startwm.sh
           sudo rm -f /home/desktop/.xsession
 
-          # ساخت startwm.sh با XDG_RUNTIME_DIR اختصاصی و dbus-run-session
           sudo tee /etc/xrdp/startwm.sh <<'EOF'
           #!/bin/sh
           unset DBUS_SESSION_BUS_ADDRESS
-          export XDG_RUNTIME_DIR=/tmp/runtime-$(id -u)
-          mkdir -p "$XDG_RUNTIME_DIR"
-          chmod 700 "$XDG_RUNTIME_DIR"
-          export XDG_CONFIG_DIRS=/etc/xdg/xdg-xfce:/etc/xdg
-          export XDG_DATA_DIRS=/usr/share/xfce4:/usr/local/share:/usr/share
-          exec dbus-run-session -- startxfce4
+          unset XDG_RUNTIME_DIR
+          exec startlxde
           EOF
           sudo chmod +x /etc/xrdp/startwm.sh
 
