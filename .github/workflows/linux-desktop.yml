@@ -47,13 +47,17 @@ jobs:
 
       - name: Install NoMachine
         run: |
-          wget -q https://download.nomachine.com/download/10.0/Linux/nomachine_10.0.60_1_amd64.deb \
-            -O /tmp/nomachine.deb
+          set -euxo pipefail
 
-          sudo apt-get install -y /tmp/nomachine.deb
+          URL="https://download.nomachine.com/download/?id=43&platform=linux"
 
-          sudo /usr/NX/bin/nxserver --startup
-          sudo /usr/NX/bin/nxserver --status
+          curl -fL --retry 3 \
+            -A "Mozilla/5.0" \
+            "$URL" \
+            -o /tmp/nomachine-download
+
+          file /tmp/nomachine-download
+          ls -lh /tmp/nomachine-download
 
       - name: Configure Virtual Display
         run: |
