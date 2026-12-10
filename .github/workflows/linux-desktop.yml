@@ -48,13 +48,23 @@ jobs:
         run: |
           sudo adduser xrdp ssl-cert
 
-          # تنظیم سشن XFCE برای کاربر desktop
-          echo "xfce4-session" | sudo tee /home/desktop/.xsession
+          # اجرای XFCE همراه با D-Bus برای رفع خطای xfconfd
+          echo "dbus-launch --exit-with-session startxfce4" | sudo tee /home/desktop/.xsession
           sudo chown desktop:desktop /home/desktop/.xsession
           sudo chmod +x /home/desktop/.xsession
 
-          # جلوگیری از خطای DBus و صفحه سیاه در اوبونتو 24.04
-          sudo sed -i '/^test -x \/etc\/X11\/Xsession/i unset DBUS_SESSION_BUS_ADDRESS\nunset XDG_RUNTIME_DIR' /etc/xrdp/startwm.sh
+          # تنظیم مستقیم startwm.sh با متغیرهای محیطی کامل برای اوبونتو 24.04
+          sudo tee /etc/xrdp/startwm.sh <<'EOF'
+          #!/bin/sh
+          if test -r /etc/profile; then
+              . /etc/profile
+          fi
+          unset DBUS_SESSION_BUS_ADDRESS
+          unset XDG_RUNTIME_DIR
+          export XDG_CONFIG_DIRS=/etc/xdg/xdg-xfce:/etc/xdg
+          exec dbus-launch --exit-with-session startxfce4
+          EOF
+          sudo chmod +x /etc/xrdp/startwm.sh
 
           sudo systemctl enable --now xrdp
           sudo systemctl restart xrdp
