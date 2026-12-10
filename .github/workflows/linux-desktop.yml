@@ -68,4 +68,4 @@ jobs:
 
       - name: Keep Desktop Running
         run: |
-          sleep 1800
+          sleep 7200
