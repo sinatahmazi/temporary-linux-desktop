@@ -1,0 +1,29 @@
+
+name: Linux Desktop Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Check Linux and Tailscale
+        run: |
+          echo "Ubuntu is running!"
+          uname -a
+          echo "Tailscale IP:"
+          tailscale ip -4
+
+      - name: Keep runner alive
+        run: sleep 600
