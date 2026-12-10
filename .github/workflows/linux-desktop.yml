@@ -45,19 +45,30 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y torbrowser-launcher
 
-      - name: Install NoMachine
+      - name: Diagnose NoMachine Download
         run: |
-          set -euxo pipefail
+          echo "Checking downloaded file..."
 
-          URL="https://download.nomachine.com/download/?id=43&platform=linux"
-
-          curl -fL --retry 3 \
-            -A "Mozilla/5.0" \
-            "$URL" \
-            -o /tmp/nomachine-download
+          if [ ! -f /tmp/nomachine-download ]; then
+            echo "Download file does not exist!"
+            exit 1
+          fi
 
           file /tmp/nomachine-download
           ls -lh /tmp/nomachine-download
+
+          if dpkg-deb --info /tmp/nomachine-download; then
+            echo "Valid DEB package found."
+          else
+            echo "Downloaded file is not a valid DEB package."
+            exit 1
+          fi
+
+          sudo apt-get install -y /tmp/nomachine-download
+
+          echo "Checking installation..."
+          command -v nxserver || true
+          ls -l /usr/NX/bin/nxserver || true
 
       - name: Configure Virtual Display
         run: |
