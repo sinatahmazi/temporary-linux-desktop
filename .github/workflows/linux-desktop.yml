@@ -45,28 +45,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y torbrowser-launcher
 
-      - name: Download and Diagnose NoMachine
+      - name: Install NoMachine
         run: |
-          set -eux
+          set -euxo pipefail
 
-          URL="https://download.nomachine.com/download/?id=43&platform=linux"
+          URL="https://web9001.nomachine.com/download/10.3/Linux/nomachine-personal-edition_10.3.10_1_amd64.deb"
 
-          curl -fL --retry 3 \
-            -A "Mozilla/5.0" \
-            "$URL" \
-            -o /tmp/nomachine-download
+          curl -fL --retry 3 "$URL" \
+            -o /tmp/nomachine.deb
 
-          echo "Downloaded file:"
-          file /tmp/nomachine-download
-          ls -lh /tmp/nomachine-download
+          echo "Checking downloaded package..."
+          file /tmp/nomachine.deb
 
-          echo "Checking DEB package..."
-          dpkg-deb --info /tmp/nomachine-download
+          echo "Verifying checksum..."
+          echo "89830c9bafc04efe953f7908e26ddc66  /tmp/nomachine.deb" | md5sum -c -
 
           echo "Installing NoMachine..."
-          sudo apt-get install -y /tmp/nomachine-download
+          sudo apt-get install -y /tmp/nomachine.deb
 
-          echo "Checking NoMachine server..."
+          echo "Starting NoMachine..."
+          sudo /usr/NX/bin/nxserver --startup
+
+          echo "Checking status..."
           sudo /usr/NX/bin/nxserver --status
 
       - name: Configure Virtual Display
